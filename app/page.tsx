@@ -1,103 +1,243 @@
+"use client";
+
 import Image from "next/image";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const numDice = 5;
+  const generateDie = useCallback(() => Math.floor(Math.random() * 6) + 1, []);
+  const generateAllDice = useCallback(
+    () => Array.from({ length: numDice }, () => generateDie()),
+    [generateDie, numDice]
+  );
+  const [diceValues, setDiceValues] = useState<number[]>(() =>
+    generateAllDice()
+  );
+  const [heldFlags, setHeldFlags] = useState<boolean[]>(() =>
+    Array.from({ length: numDice }, () => false)
+  );
+  const [rollCount, setRollCount] = useState<number>(0);
+  const [isRolling, setIsRolling] = useState<boolean>(false);
+  const [ticksRemaining, setTicksRemaining] = useState<number>(0);
+  const rollingIntervalRef = useRef<number | null>(null);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  const numHeld = useMemo(
+    () => heldFlags.filter((isHeld) => isHeld).length,
+    [heldFlags]
+  );
+
+  const startRolling = useCallback(() => {
+    if (isRolling) return;
+    const totalTicks = 12; // length of the animation
+    setIsRolling(true);
+    setTicksRemaining(totalTicks);
+    // ensure any previous interval is cleared
+    if (rollingIntervalRef.current)
+      window.clearInterval(rollingIntervalRef.current);
+
+    rollingIntervalRef.current = window.setInterval(() => {
+      // animate unheld dice with rapid randomization
+      setDiceValues((current) =>
+        current.map((value, index) =>
+          heldFlags[index] ? value : generateDie()
+        )
+      );
+      setTicksRemaining((prev) => {
+        if (prev <= 1) {
+          if (rollingIntervalRef.current) {
+            window.clearInterval(rollingIntervalRef.current);
+            rollingIntervalRef.current = null;
+          }
+          setIsRolling(false);
+          setRollCount((c) => c + 1);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 70);
+  }, [generateDie, heldFlags, isRolling]);
+
+  const resetDice = useCallback(() => {
+    if (rollingIntervalRef.current) {
+      window.clearInterval(rollingIntervalRef.current);
+      rollingIntervalRef.current = null;
+    }
+    setIsRolling(false);
+    setTicksRemaining(0);
+    setDiceValues(generateAllDice());
+    setHeldFlags(Array.from({ length: numDice }, () => false));
+    setRollCount(0);
+  }, [generateAllDice, numDice]);
+
+  const toggleHold = useCallback((index: number) => {
+    setHeldFlags((current) =>
+      current.map((isHeld, i) => (i === index ? !isHeld : isHeld))
+    );
+  }, []);
+
+  // cleanup interval on unmount
+  useEffect(() => {
+    return () => {
+      if (rollingIntervalRef.current) {
+        window.clearInterval(rollingIntervalRef.current);
+        rollingIntervalRef.current = null;
+      }
+    };
+  }, []);
+  return (
+    <main className="min-h-screen w-full font-sans bg-base-100">
+      {/* Navbar */}
+      <div className="navbar bg-base-100/80 backdrop-blur supports-[backdrop-filter]:bg-base-100/70 border-b border-base-200">
+        <div className="flex-1">
+          <a className="btn btn-ghost text-xl">Kniffel Extreme</a>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+        <div className="flex-none">
+          <a className="btn btn-sm btn-ghost">Docs</a>
+          <a className="btn btn-sm btn-primary ml-2">Play now</a>
+        </div>
+      </div>
+
+      {/* Hero */}
+      <section className="hero py-16">
+        <div className="hero-content flex-col lg:flex-row gap-10">
+          <div className="max-w-xl">
+            <h1 className="text-5xl font-bold leading-tight">
+              Go beyond classic Kniffel
+            </h1>
+            <p className="py-6 text-base-content/80">
+              Build your own dice rules, play standard or extreme modes, and
+              challenge friends in realtime multiplayer. Create mixed streets
+              like <span className="badge badge-neutral">1,3,5,6</span> or
+              invent entirely new combos.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <a className="btn btn-primary">Start a game</a>
+              <a className="btn btn-outline">Join with code</a>
+            </div>
+          </div>
+          <div className="w-full max-w-md">
+            <div className="mockup-window border bg-base-200/60">
+              <div className="p-6 bg-base-100">
+                <div className="grid grid-cols-5 gap-3">
+                  {diceValues.map((value, i) => {
+                    const isHeld = heldFlags[i];
+                    return (
+                      <div key={i} className="flex flex-col items-center gap-2">
+                        <div
+                          className={
+                            "w-14 h-14 grid place-content-center rounded-box border text-xl font-bold transition-transform " +
+                            (isHeld
+                              ? "bg-primary text-primary-content border-primary"
+                              : "bg-base-200 border-base-300") +
+                            (isHeld ? "" : isRolling ? " animate-pulse" : "")
+                          }
+                          aria-label={`Die ${i + 1} value ${value}${
+                            isHeld ? ", held" : ""
+                          }`}
+                        >
+                          {value}
+                        </div>
+                        <button
+                          className={
+                            "btn btn-xs " +
+                            (isHeld ? "btn-secondary" : "btn-outline")
+                          }
+                          onClick={() => toggleHold(i)}
+                          disabled={isRolling}
+                          aria-pressed={isHeld}
+                        >
+                          {isHeld ? "Held" : "Hold"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <button
+                    className="btn btn-sm btn-secondary"
+                    onClick={startRolling}
+                    disabled={isRolling}
+                  >
+                    {isRolling ? (
+                      <>
+                        <span className="loading loading-spinner loading-xs mr-1" />
+                        Rolling
+                      </>
+                    ) : (
+                      "Roll"
+                    )}
+                  </button>
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    onClick={resetDice}
+                    disabled={isRolling}
+                  >
+                    Reset
+                  </button>
+                  <div className="badge badge-outline">Rolls: {rollCount}</div>
+                  <div className="badge badge-neutral">Held: {numHeld}</div>
+                  {isRolling ? (
+                    <div className="badge badge-primary gap-1">
+                      <span>Countdown</span>
+                      <span className="countdown">
+                        <span style={{ ["--value" as any]: ticksRemaining }} />
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="py-12">
+        <div className="container mx-auto px-4">
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="card bg-base-200">
+              <div className="card-body">
+                <h3 className="card-title">Custom rule builder</h3>
+                <p>
+                  Create mixed streets and unique scoring categories with ease.
+                </p>
+              </div>
+            </div>
+            <div className="card bg-base-200">
+              <div className="card-body">
+                <h3 className="card-title">Classic & Extreme</h3>
+                <p>
+                  Play regular Kniffel or push limits with extreme variants.
+                </p>
+              </div>
+            </div>
+            <div className="card bg-base-200">
+              <div className="card-body">
+                <h3 className="card-title">Multiplayer</h3>
+                <p>Invite friends, share a room code, and play in real time.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="py-12 border-t border-base-300">
+        <div className="container mx-auto px-4">
+          <div className="card bg-base-200 lg:card-side">
+            <div className="card-body items-center lg:items-start">
+              <h2 className="card-title text-2xl">Ready to roll?</h2>
+              <p className="text-base-content/80">
+                Host a lobby or join with a code. No account required.
+              </p>
+              <div className="card-actions">
+                <button className="btn btn-primary">Host lobby</button>
+                <button className="btn">Join game</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }
