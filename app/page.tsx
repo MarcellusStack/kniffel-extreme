@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ThemeController from "./components/ThemeController";
+import DiceContainer from "./components/DiceContainer";
 
 export default function Home() {
   const numDice = 5;
@@ -21,6 +22,7 @@ export default function Home() {
   const [isRolling, setIsRolling] = useState<boolean>(false);
   const [ticksRemaining, setTicksRemaining] = useState<number>(0);
   const rollingIntervalRef = useRef<number | null>(null);
+  const rollingTimeoutRef = useRef<number | null>(null);
 
   const numHeld = useMemo(
     () => heldFlags.filter((isHeld) => isHeld).length,
@@ -29,46 +31,71 @@ export default function Home() {
 
   const startRolling = useCallback(() => {
     if (isRolling) return;
-    const totalTicks = 12; // length of the animation
     setIsRolling(true);
-    setTicksRemaining(totalTicks);
-    // ensure any previous interval is cleared
-    if (rollingIntervalRef.current)
+    setRollCount((c) => c + 1);
+    // clear previous timers
+    if (rollingIntervalRef.current) {
       window.clearInterval(rollingIntervalRef.current);
-
+      rollingIntervalRef.current = null;
+    }
+    if (rollingTimeoutRef.current) {
+      window.clearTimeout(rollingTimeoutRef.current);
+      rollingTimeoutRef.current = null;
+    }
+    // randomize unheld dice during spin
     rollingIntervalRef.current = window.setInterval(() => {
-      // animate unheld dice with rapid randomization
       setDiceValues((current) =>
         current.map((value, index) =>
           heldFlags[index] ? value : generateDie()
         )
       );
-      setTicksRemaining((prev) => {
-        if (prev <= 1) {
-          if (rollingIntervalRef.current) {
-            window.clearInterval(rollingIntervalRef.current);
-            rollingIntervalRef.current = null;
-          }
-          setIsRolling(false);
-          setRollCount((c) => c + 1);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 70);
+    }, 120);
+    // run for ~3 seconds, then settle to a final random value and stop
+    rollingTimeoutRef.current = window.setTimeout(() => {
+      if (rollingIntervalRef.current) {
+        window.clearInterval(rollingIntervalRef.current);
+        rollingIntervalRef.current = null;
+      }
+      // set final values once
+      setDiceValues((current) =>
+        current.map((value, index) =>
+          heldFlags[index] ? value : generateDie()
+        )
+      );
+      setIsRolling(false);
+      setTicksRemaining(0);
+      rollingTimeoutRef.current = null;
+    }, 3000);
   }, [generateDie, heldFlags, isRolling]);
 
   const resetDice = useCallback(() => {
+    // clear any existing timers
     if (rollingIntervalRef.current) {
       window.clearInterval(rollingIntervalRef.current);
       rollingIntervalRef.current = null;
     }
-    setIsRolling(false);
-    setTicksRemaining(0);
-    setDiceValues(generateAllDice());
+    if (rollingTimeoutRef.current) {
+      window.clearTimeout(rollingTimeoutRef.current);
+      rollingTimeoutRef.current = null;
+    }
+    // prepare reset state and animate spin for ~3s
     setHeldFlags(Array.from({ length: numDice }, () => false));
     setRollCount(0);
-  }, [generateAllDice, numDice]);
+    setIsRolling(true);
+    rollingIntervalRef.current = window.setInterval(() => {
+      setDiceValues(Array.from({ length: numDice }, () => generateDie()));
+    }, 120);
+    rollingTimeoutRef.current = window.setTimeout(() => {
+      if (rollingIntervalRef.current) {
+        window.clearInterval(rollingIntervalRef.current);
+        rollingIntervalRef.current = null;
+      }
+      setDiceValues(generateAllDice());
+      setIsRolling(false);
+      setTicksRemaining(0);
+      rollingTimeoutRef.current = null;
+    }, 3000);
+  }, [generateAllDice, generateDie, numDice]);
 
   const toggleHold = useCallback((index: number) => {
     setHeldFlags((current) =>
@@ -82,6 +109,10 @@ export default function Home() {
       if (rollingIntervalRef.current) {
         window.clearInterval(rollingIntervalRef.current);
         rollingIntervalRef.current = null;
+      }
+      if (rollingTimeoutRef.current) {
+        window.clearTimeout(rollingTimeoutRef.current);
+        rollingTimeoutRef.current = null;
       }
     };
   }, []);
@@ -119,40 +150,33 @@ export default function Home() {
               <a className="btn btn-outline">Join with code</a>
             </div>
           </div>
-          <div className="w-full max-w-md">
+          <div className="w-full max-w-2xl">
             <div className="mockup-window border bg-base-200/60">
               <div className="p-6 bg-base-100">
-                <div className="grid grid-cols-5 gap-3">
+                {/* 3D Dice Container */}
+                <DiceContainer
+                  diceValues={diceValues}
+                  heldFlags={heldFlags}
+                  isRolling={isRolling}
+                />
+
+                {/* Hold buttons */}
+                <div className="grid grid-cols-5 gap-3 mt-4">
                   {diceValues.map((value, i) => {
                     const isHeld = heldFlags[i];
                     return (
-                      <div key={i} className="flex flex-col items-center gap-2">
-                        <div
-                          className={
-                            "w-14 h-14 grid place-content-center rounded-box border text-xl font-bold transition-transform " +
-                            (isHeld
-                              ? "bg-primary text-primary-content border-primary"
-                              : "bg-base-200 border-base-300") +
-                            (isHeld ? "" : isRolling ? " animate-pulse" : "")
-                          }
-                          aria-label={`Die ${i + 1} value ${value}${
-                            isHeld ? ", held" : ""
-                          }`}
-                        >
-                          {value}
-                        </div>
-                        <button
-                          className={
-                            "btn btn-xs " +
-                            (isHeld ? "btn-secondary" : "btn-outline")
-                          }
-                          onClick={() => toggleHold(i)}
-                          disabled={isRolling}
-                          aria-pressed={isHeld}
-                        >
-                          {isHeld ? "Held" : "Hold"}
-                        </button>
-                      </div>
+                      <button
+                        key={i}
+                        className={
+                          "btn btn-xs " +
+                          (isHeld ? "btn-secondary" : "btn-outline")
+                        }
+                        onClick={() => toggleHold(i)}
+                        disabled={isRolling}
+                        aria-pressed={isHeld}
+                      >
+                        {isHeld ? "Held" : "Hold"}
+                      </button>
                     );
                   })}
                 </div>
@@ -180,14 +204,6 @@ export default function Home() {
                   </button>
                   <div className="badge badge-outline">Rolls: {rollCount}</div>
                   <div className="badge badge-neutral">Held: {numHeld}</div>
-                  {isRolling ? (
-                    <div className="badge badge-primary gap-1">
-                      <span>Countdown</span>
-                      <span className="countdown">
-                        <span style={{ ["--value" as any]: ticksRemaining }} />
-                      </span>
-                    </div>
-                  ) : null}
                 </div>
               </div>
             </div>
