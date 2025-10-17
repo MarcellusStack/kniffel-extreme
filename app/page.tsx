@@ -124,7 +124,7 @@ export default function Home() {
           <a className="btn btn-ghost text-xl">Kniffel Extreme</a>
         </div>
         <div className="flex-row items-center flex">
-          <a className="btn btn-sm btn-ghost">Docs</a>
+          <a className="btn btn-sm btn-ghost">How to play</a>
           <a className="btn btn-sm btn-primary ml-2">Play now</a>
           <div className="ml-4">
             <ThemeController />
