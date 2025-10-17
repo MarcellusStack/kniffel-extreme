@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ThemeController from "./components/ThemeController";
 
 export default function Home() {
   const numDice = 5;
@@ -91,9 +92,12 @@ export default function Home() {
         <div className="flex-1">
           <a className="btn btn-ghost text-xl">Kniffel Extreme</a>
         </div>
-        <div className="flex-none">
+        <div className="flex-row items-center flex">
           <a className="btn btn-sm btn-ghost">Docs</a>
           <a className="btn btn-sm btn-primary ml-2">Play now</a>
+          <div className="ml-4">
+            <ThemeController />
+          </div>
         </div>
       </div>
 
