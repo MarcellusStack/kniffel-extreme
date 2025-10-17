@@ -10,13 +10,15 @@
     "format": "biome format --write"
   },
   "dependencies": {
+    "@instantdb/react": "^0.22.20",
     "@react-three/drei": "^10.7.6",
     "@react-three/fiber": "^9.4.0",
     "daisyui": "^5.3.6",
     "next": "15.5.5",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "three": "^0.180.0"
+    "three": "^0.180.0",
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "@biomejs/biome": "2.2.0",
