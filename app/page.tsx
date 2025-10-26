@@ -4,6 +4,10 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ThemeController from "./components/ThemeController";
 import DiceContainer from "./components/DiceContainer";
+import DiceIconContainer from "./components/DiceIconContainer";
+import Link from "next/link";
+import { SignedIn } from "@clerk/nextjs";
+import { PublicNavbar } from "@/components/public-navbar";
 
 export default function Home() {
   const numDice = 5;
@@ -119,18 +123,7 @@ export default function Home() {
   return (
     <main className="min-h-screen w-full font-sans bg-base-100">
       {/* Navbar */}
-      <div className="navbar bg-base-100/80 backdrop-blur supports-[backdrop-filter]:bg-base-100/70 border-b border-base-200">
-        <div className="flex-1">
-          <a className="btn btn-ghost text-xl">Kniffel Extreme</a>
-        </div>
-        <div className="flex-row items-center flex">
-          <a className="btn btn-sm btn-ghost">How to play</a>
-          <a className="btn btn-sm btn-primary ml-2">Play now</a>
-          <div className="ml-4">
-            <ThemeController />
-          </div>
-        </div>
-      </div>
+      <PublicNavbar />
 
       {/* Hero */}
       <section className="hero py-16">
@@ -146,8 +139,12 @@ export default function Home() {
               invent entirely new combos.
             </p>
             <div className="flex flex-wrap gap-3">
-              <a className="btn btn-primary">Start a game</a>
-              <a className="btn btn-outline">Join with code</a>
+              <Link href="/sign-in" className="btn btn-primary">
+                Start a game
+              </Link>
+              <Link href="/sign-in" className="btn btn-outline">
+                Join with code
+              </Link>
             </div>
           </div>
           <div className="w-full max-w-2xl">
