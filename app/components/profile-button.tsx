@@ -1,10 +1,33 @@
 "use client";
+import { useState } from "react";
 import { db } from "../lib/db/db";
 import { useRouter } from "next/navigation";
+import { SettingsModal } from "./settings-modal";
 
 export const ProfileButton = () => {
   const user = db.useUser();
   const router = useRouter();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  // Get user's profile - defer query until user is available
+  const profiles = db.useQuery(
+    user.id
+      ? {
+          profiles: {
+            $user: {
+              $: {
+                where: {
+                  id: user.id,
+                },
+              },
+            },
+          },
+        }
+      : null
+  );
+  const userProfile = profiles.data?.profiles?.[0];
+  const displayName =
+    userProfile?.name || (user.isGuest ? "Guest" : user.email);
 
   return (
     <div className="dropdown">
@@ -22,10 +45,10 @@ export const ProfileButton = () => {
         className="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-base-100 rounded-box w-52"
       >
         <li className="menu-title">
-          <span>Hello {user.isGuest ? "Guest" : user.email}</span>
+          <span>Hello {displayName}</span>
         </li>
         <li>
-          <button>
+          <button onClick={() => setIsSettingsOpen(true)}>
             <svg
               xmlns="http://www.w3.org/2000/svg"
               className="h-4 w-4"
@@ -76,6 +99,12 @@ export const ProfileButton = () => {
           </button>
         </li>
       </ul>
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        currentName={userProfile?.name}
+      />
     </div>
   );
 };

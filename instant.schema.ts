@@ -13,6 +13,9 @@ const _schema = i.schema({
       imageURL: i.string().optional(),
       type: i.string().optional(),
     }),
+    profiles: i.entity({
+      name: i.string().optional(),
+    }),
   },
   links: {
     $usersLinkedPrimaryUser: {
@@ -27,6 +30,10 @@ const _schema = i.schema({
         has: "many",
         label: "linkedGuestUsers",
       },
+    },
+    profileUser: {
+      forward: { on: "profiles", has: "one", label: "$user" },
+      reverse: { on: "$users", has: "one", label: "profile" },
     },
   },
   rooms: {},
